@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Safe Mini Browser</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: #e5e7eb;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 0.75rem 1rem;
+      background: #020617;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    header h1 {
+      font-size: 1rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .bar {
+      flex: 1;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 0.5rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input[type="text"]::placeholder {
+      color: #64748a;
+    }
+
+    input[type="text"]:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px #0ea5e955;
+    }
+
+    button {
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      border: none;
+      background: #0ea5e9;
+      color: #0b1120;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    #status {
+      padding: 0.25rem 1rem 0.4rem;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      background: #020617;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    iframe {
+      flex: 1;
+      border: none;
+      width: 100%;
+      background: #020617;
+    }
+
+    .note {
+      padding: 0.4rem 1rem;
+      font-size: 0.7rem;
+      color: #64748a;
+      background: #020617;
+      border-top: 1px solid #1e293b;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+      }
+
+      header h1 {
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Safe Mini Browser</h1>
+    <form class="bar" id="urlForm">
+      <input
+        type="text"
+        id="urlInput"
+        placeholder="Enter URL (example: youtube.com/watch?v=...)"
+        autocomplete="off"
+      />
+      <button type="submit">Open</button>
+    </form>
+  </header>
+
+  <div id="status">
+    Type a website URL above and press <b>Open</b>.
+  </div>
+
+  <!--
+    IFRAME SETTINGS:
+    - sandbox:
+        * allow-scripts, allow-forms, allow-same-origin: needed for normal sites
+        * NO allow-popups => window.open / new tabs are blocked
+        * NO allow-top-navigation => cannot take over full browser tab
+    - allow: lets fullscreen and video features work when site allows it
+    - allowfullscreen: required for fullscreen in many browsers
+  -->
+  <iframe
+    id="browserFrame"
+    sandbox="allow-scripts allow-forms allow-same-origin allow-pointer-lock allow-presentation"
+    referrerpolicy="no-referrer"
+    allow="fullscreen; autoplay; encrypted-media; picture-in-picture; web-share"
+    allowfullscreen
+  ></iframe>
+
+  <div class="note">
+    Normal links inside the page should stay in this frame.
+    New-tab popups and opening other apps are blocked by the sandbox.
+    Fullscreen works only if the website and browser allow it.
+  </div>
+
+  <script>
+    const form = document.getElementById("urlForm");
+    const input = document.getElementById("urlInput");
+    const frame = document.getElementById("browserFrame");
+    const status = document.getElementById("status");
+
+    function normalizeUrl(value) {
+      let url = value.trim();
+      if (!url) return null;
+
+      // If no protocol, assume https
+      if (!/^https?:\/\//i.test(url)) {
+        url = "https://" + url;
+      }
+
+      // ---- Optional: convert some YouTube links to embed for better fullscreen ----
+      try {
+        const u = new URL(url);
+        if (u.hostname.includes("youtube.com") || u.hostname === "youtu.be") {
+          let videoId = null;
+
+          // youtu.be/<id>
+          if (u.hostname === "youtu.be") {
+            videoId = u.pathname.slice(1);
+          }
+
+          // youtube.com/watch?v=<id>
+          if (!videoId && u.pathname === "/watch") {
+            videoId = u.searchParams.get("v");
+          }
+
+          if (videoId) {
+            const embed = new URL("https://www.youtube.com/embed/" + videoId);
+            // keep some options if you want
+            embed.searchParams.set("rel", "0");
+            embed.searchParams.set("autoplay", "0");
+            return embed.toString();
+          }
+        }
+      } catch (e) {
+        // if URL constructor fails, just fall back to original
+      }
+
+      return url;
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const raw = input.value;
+      const url = normalizeUrl(raw);
+
+      if (!url) {
+        status.innerHTML = "Please enter a valid URL.";
+        return;
+      }
+
+      frame.src = url;
+      status.innerHTML = `Loading: <b>${url}</b>`;
+    });
+
+    frame.addEventListener("load", function () {
+      if (!frame.src) return;
+      status.innerHTML = `Loaded: <b>${frame.src}</b>`;
+    });
+  </script>
+</body>
+</html>
