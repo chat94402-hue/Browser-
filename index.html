@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Safe Mini Browser</title>
+  <title>Mini Browser</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <style>
@@ -135,7 +135,7 @@
 </head>
 <body>
   <header>
-    <h1>Safe Mini Browser</h1>
+    <h1>Mini Browser</h1>
     <form class="bar" id="urlForm">
       <div class="input-wrapper">
         <input
@@ -162,11 +162,6 @@
     allowfullscreen
   ></iframe>
 
-  <div class="note">
-    Normal links inside the page should stay in this frame.
-    New-tab popups and opening other apps are blocked by the sandbox.
-    Fullscreen works only if the website and browser allow it.
-  </div>
 
   <script>
     const form = document.getElementById("urlForm");
