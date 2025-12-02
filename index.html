@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Mini Browser</title>
+  <title>Safe Mini Browser</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <style>
@@ -42,11 +42,6 @@
       gap: 0.5rem;
     }
 
-    .input-wrapper {
-      flex: 1;
-      display: flex;
-    }
-
     input[type="text"] {
       flex: 1;
       padding: 0.5rem 0.75rem;
@@ -56,7 +51,6 @@
       color: #e5e7eb;
       font-size: 0.9rem;
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     input[type="text"]::placeholder {
@@ -66,12 +60,6 @@
     input[type="text"]:focus {
       border-color: #38bdf8;
       box-shadow: 0 0 0 1px #0ea5e955;
-    }
-
-    /* Highlight when something is being dragged over the input */
-    .drag-active {
-      border-color: #22c55e !important;
-      box-shadow: 0 0 0 1px #22c55e55 !important;
     }
 
     button {
@@ -108,8 +96,6 @@
       background: #020617;
     }
 
-  
-
     @media (max-width: 600px) {
       header {
         flex-direction: column;
@@ -129,25 +115,23 @@
 </head>
 <body>
   <header>
-    <h1>Mini Browser</h1>
+    <h1>Safe Mini Browser</h1>
     <form class="bar" id="urlForm">
-      <div class="input-wrapper">
-        <input
-          type="text"
-          id="urlInput"
-          placeholder="Type, paste, or drop a link here"
-          autocomplete="off"
-        />
-      </div>
+      <input
+        type="text"
+        id="urlInput"
+        placeholder="Enter URL (example: youtube.com)"
+        autocomplete="off"
+      />
       <button type="submit">Open</button>
     </form>
   </header>
 
   <div id="status">
-    Type / paste / drop a website URL above and press <b>Open</b>.
+    Type a website URL above and press <b>Open</b>.
   </div>
 
-  <!-- IFRAME SETTINGS -->
+  <!-- Main browser area -->
   <iframe
     id="browserFrame"
     sandbox="allow-scripts allow-forms allow-same-origin allow-pointer-lock allow-presentation"
@@ -155,7 +139,6 @@
     allow="fullscreen; autoplay; encrypted-media; picture-in-picture; web-share"
     allowfullscreen
   ></iframe>
-
 
   <script>
     const form = document.getElementById("urlForm");
@@ -221,51 +204,6 @@
       if (!frame.src) return;
       status.innerHTML = `Loaded: <b>${frame.src}</b>`;
     });
-
-    // === Drag & Drop support for dropping links/text into the input ===
-    ;(() => {
-      const target = input;
-
-      function addDragActive() {
-        target.classList.add("drag-active");
-      }
-
-      function removeDragActive() {
-        target.classList.remove("drag-active");
-      }
-
-      ["dragenter", "dragover"].forEach((eventName) => {
-        target.addEventListener(eventName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          addDragActive();
-        });
-      });
-
-      ["dragleave", "dragend", "drop"].forEach((eventName) => {
-        target.addEventListener(eventName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          removeDragActive();
-        });
-      });
-
-      target.addEventListener("drop", (e) => {
-        const dt = e.dataTransfer;
-        if (!dt) return;
-
-        // Try to get URL first
-        let text = dt.getData("text/uri-list") || dt.getData("text/plain");
-
-        if (text) {
-          text = text.trim();
-          input.value = text;
-          status.innerHTML = `Link dropped. Tap <b>Open</b> to load.`;
-        } else {
-          status.innerHTML = "Dropped data is not a valid link/text.";
-        }
-      });
-    })();
   </script>
 </body>
 </html>
